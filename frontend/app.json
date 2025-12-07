@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "ElderKeep",
+    "slug": "frontend",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./logo-elderkeep.png",
+    "scheme": "elder-keep",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./logo-elderkeep.png ",
+        "backgroundImage": "./logo-elderkeep.png",
+        "monochromeImage": "./logo-elderkeep.png"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./logo-elderkeep.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./logo-elderkeep.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#000000"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "02ca10fd-2c88-4e74-937a-91507fdb5141"
+      }
+    },
+    "owner": "kondwanic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/02ca10fd-2c88-4e74-937a-91507fdb5141"
+    }
+  }
+}

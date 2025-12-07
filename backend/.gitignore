@@ -1,0 +1,6 @@
+booxclash-learn-google_api.json
+elderkeep-firebase-key.json
+.env
+__pycache__/
+*.pyc  
+instance/ 

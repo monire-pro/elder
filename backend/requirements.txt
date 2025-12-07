@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-dotenv
+google-cloud-aiplatform
+firebase-admin
+elevenlabs
+websockets
+SpeechRecognition
+pydub
+pydantic
+pillow
+google.generativeai
