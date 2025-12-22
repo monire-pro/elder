@@ -3,7 +3,7 @@ import { db } from './firebase';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { Users, Plus, Trash2, Upload, Loader, Camera, Sparkles } from 'lucide-react';
 
-// POINT THIS TO YOUR PYTHON BACKEND
+// DYNAMIC API URL
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000") + "/api/generate-description";
 
 export default function FamilyManager({ prefillDescription }) {
@@ -12,41 +12,44 @@ export default function FamilyManager({ prefillDescription }) {
   const [newDesc, setNewDesc] = useState("");
   const [loading, setLoading] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
-  
-  // Reference to name input to auto-focus it
   const nameInputRef = useRef(null);
 
-  // 1. FETCH EXISTING FAMILY
+  // 1. FETCH FAMILY
   useEffect(() => {
     const fetchFamily = async () => {
-      const docRef = doc(db, "users", "arthur_01");
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists() && docSnap.data().family) {
-        setFamily(docSnap.data().family);
-      }
+      try {
+        const docRef = doc(db, "users", "arthur_01");
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists() && docSnap.data().family) {
+          setFamily(docSnap.data().family);
+        }
+      } catch(e) { console.error(e); }
     };
     fetchFamily();
   }, []);
 
-  // 2. HANDLE "REACTIVE" INPUT (From Alert)
+  // 2. LISTEN FOR ALERT CLICKS
   useEffect(() => {
     if (prefillDescription) {
+      console.log("FamilyManager received prefill:", prefillDescription);
       setNewDesc(prefillDescription);
       setNewName("");
-      // Visual cue: Focus the name box so they can just type
-      if(nameInputRef.current) nameInputRef.current.focus();
+      // Visual cue
+      if(nameInputRef.current) {
+        nameInputRef.current.focus();
+        nameInputRef.current.style.backgroundColor = "#FFFFE0"; // Highlight input
+        setTimeout(() => nameInputRef.current.style.backgroundColor = "white", 1000);
+      }
     }
   }, [prefillDescription]);
 
-  // 3. HANDLE "PROACTIVE" INPUT (Image Upload)
+  // ... (Keep handleImageUpload and handleAdd the same as before) ...
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-
     setAnalyzing(true);
     const reader = new FileReader();
     reader.readAsDataURL(file);
-    
     reader.onload = async () => {
       try {
         const response = await fetch(API_URL, {
@@ -55,59 +58,38 @@ export default function FamilyManager({ prefillDescription }) {
           body: JSON.stringify({ image_base64: reader.result })
         });
         const data = await response.json();
-        
-        // Auto-fill description from Gemini
         setNewDesc(data.description);
-        setNewName("");
         if(nameInputRef.current) nameInputRef.current.focus();
-        
-      } catch (error) {
-        console.error(error);
-        alert("Error connecting to AI Brain.");
-      } finally {
-        setAnalyzing(false);
-      }
+      } catch (error) { console.error(error); alert("Backend Error"); } 
+      finally { setAnalyzing(false); }
     };
   };
 
-  // 4. SAVE TO DB
   const handleAdd = async (e) => {
     e.preventDefault();
     if (!newName || !newDesc) return;
     setLoading(true);
-
-    const updatedFamily = {
-      ...family,
-      // Format: "Uncle Bob: A man with a beard..."
-      [newName]: `${newName}, ${newDesc}`
-    };
-
+    const updatedFamily = { ...family, [newName]: `${newName}, ${newDesc}` };
     try {
       const userRef = doc(db, "users", "arthur_01");
       await updateDoc(userRef, { family: updatedFamily });
       setFamily(updatedFamily);
       setNewName("");
       setNewDesc("");
-    } catch (err) {
-      console.error(err);
-      alert("Error saving memory");
-    }
+    } catch (err) { alert("Error saving"); }
     setLoading(false);
   };
 
   const handleDelete = async (key) => {
     const updatedFamily = { ...family };
     delete updatedFamily[key];
-    try {
-      const userRef = doc(db, "users", "arthur_01");
-      await updateDoc(userRef, { family: updatedFamily });
-      setFamily(updatedFamily);
-    } catch (err) { console.error(err); }
+    await updateDoc(doc(db, "users", "arthur_01"), { family: updatedFamily });
+    setFamily(updatedFamily);
   };
 
   return (
+    // ✅ CRITICAL: This ID must exist for the scroll to work
     <div id="add-memory-form" style={containerStyle}>
-      {/* HEADER */}
       <div style={headerStyle}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <Users color="#4A5568" />
@@ -115,54 +97,24 @@ export default function FamilyManager({ prefillDescription }) {
         </div>
       </div>
 
-      {/* --- INPUT ZONE --- */}
       <div style={formContainerStyle}>
-        
-        {/* A. UPLOAD BUTTON (Proactive) */}
         <div style={{ marginBottom: '15px' }}>
             <label htmlFor="photo-upload" style={uploadBtnStyle}>
                 {analyzing ? <Loader className="spin" size={20} /> : <Camera size={20} />}
-                {analyzing ? "AI is Analyzing Photo..." : "Upload Photo to Auto-Describe"}
+                {analyzing ? "Analyzing..." : "Upload Photo to Auto-Describe"}
             </label>
-            <input 
-                id="photo-upload" type="file" accept="image/*" 
-                onChange={handleImageUpload} style={{ display: 'none' }} 
-                disabled={analyzing}
-            />
+            <input id="photo-upload" type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} disabled={analyzing} />
         </div>
 
-        {/* B. THE FORM (Shared by both paths) */}
         <form onSubmit={handleAdd} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            
-            {/* Visual Indicator of AI Help */}
             {newDesc && (
                 <div style={{ fontSize: '12px', color: '#805AD5', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <Sparkles size={12} /> 
-                    AI Description Ready. Just name it!
+                    <Sparkles size={12} /> Description Ready. Just name it!
                 </div>
             )}
-
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                {/* NAME INPUT */}
-                <input 
-                  ref={nameInputRef}
-                  type="text" 
-                  placeholder="Name (e.g. Uncle Bob)" 
-                  value={newName}
-                  onChange={e => setNewName(e.target.value)}
-                  style={inputStyle}
-                  autoFocus
-                />
-                
-                {/* DESCRIPTION INPUT (Auto-filled) */}
-                <input 
-                  type="text" 
-                  placeholder="Visual Description (Auto-filled by AI)" 
-                  value={newDesc}
-                  onChange={e => setNewDesc(e.target.value)}
-                  style={{ ...inputStyle, flex: 2, backgroundColor: newDesc ? '#F0FFF4' : 'white' }}
-                />
-                
+                <input ref={nameInputRef} type="text" placeholder="Name (e.g. Uncle Bob)" value={newName} onChange={e => setNewName(e.target.value)} style={inputStyle} autoFocus />
+                <input type="text" placeholder="Visual Description" value={newDesc} onChange={e => setNewDesc(e.target.value)} style={{ ...inputStyle, flex: 2, backgroundColor: newDesc ? '#F0FFF4' : 'white' }} />
                 <button type="submit" disabled={loading || !newDesc} style={saveBtnStyle}>
                   {loading ? "Saving..." : <><Plus size={16} /> Save Face</>}
                 </button>
@@ -170,22 +122,16 @@ export default function FamilyManager({ prefillDescription }) {
         </form>
       </div>
 
-      {/* --- FAMILY LIST --- */}
       <div style={gridStyle}>
         {Object.entries(family).map(([key, value]) => (
           <div key={key} style={cardStyle}>
             <div>
               <div style={{ fontWeight: 'bold', color: '#2D3748' }}>{key}</div>
-              <div style={{ fontSize: '12px', color: '#718096', fontStyle: 'italic', marginTop: '2px' }}>
-                "{value.split(',')[1] || value}"
-              </div>
+              <div style={{ fontSize: '12px', color: '#718096', fontStyle: 'italic', marginTop: '2px' }}>"{String(value).split(',')[1] || String(value)}"</div>
             </div>
-            <button onClick={() => handleDelete(key)} style={deleteBtnStyle}>
-              <Trash2 size={16} />
-            </button>
+            <button onClick={() => handleDelete(key)} style={deleteBtnStyle}><Trash2 size={16} /></button>
           </div>
         ))}
-        {Object.keys(family).length === 0 && <p style={{ color: '#aaa', fontStyle: 'italic' }}>No memories yet. Upload a photo to start.</p>}
       </div>
     </div>
   );
